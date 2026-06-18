@@ -1,0 +1,72 @@
+spring:
+  application:
+    name: finance-agent-service
+  ai:
+    mcp:
+      server:
+        annotation-scanner:
+          enabled: false
+        enabled: true
+        name: finance-agent-service
+        version: 0.0.2
+        protocol: STREAMABLE
+        type: sync
+        instructions: >
+          Use the finance_chat tool for finance policy and metric questions,
+          knowledge_ingest_markdown for markdown knowledge ingestion, and
+          service_health to verify transport and service readiness.
+        streamable-http:
+          mcp-endpoint: /mcp
+
+server:
+  port: ${SERVER_PORT:8000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.example.financeagent: INFO
+
+finance-agent:
+  llm-base-url: ${LLM_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
+  llm-api-key: ${LLM_API_KEY:}
+  llm-chat-model: ${LLM_CHAT_MODEL:qwen3.5-flash}
+  llm-embedding-model: ${LLM_EMBEDDING_MODEL:text-embedding-v4}
+  llm-rerank-model: ${LLM_RERANK_MODEL:qwen3-rerank}
+  llm-embedding-dimensions: ${LLM_EMBEDDING_DIMENSIONS:1024}
+  llm-embedding-batch-size: ${LLM_EMBEDDING_BATCH_SIZE:10}
+  qdrant-url: ${QDRANT_URL:http://127.0.0.1:6333}
+  qdrant-api-key: ${QDRANT_API_KEY:}
+  qdrant-grpc-port: ${QDRANT_GRPC_PORT:6334}
+  qdrant-policy-collection: ${QDRANT_POLICY_COLLECTION:policy_flow}
+  qdrant-metric-collection: ${QDRANT_METRIC_COLLECTION:metrics}
+  enable-rerank: ${ENABLE_RERANK:false}
+  http-auth-mode: ${HTTP_AUTH_MODE:disabled}
+  session-ttl-seconds: ${SESSION_TTL_SECONDS:3600}
+  session-max-messages: ${SESSION_MAX_MESSAGES:6}
+  chunk-policy-target-size: ${CHUNK_POLICY_TARGET_SIZE:500}
+  chunk-policy-overlap: ${CHUNK_POLICY_OVERLAP:80}
+  chunk-policy-table-max-size: ${CHUNK_POLICY_TABLE_MAX_SIZE:800}
+  chunk-metric-target-size: ${CHUNK_METRIC_TARGET_SIZE:450}
+  chunk-metric-overlap: ${CHUNK_METRIC_OVERLAP:60}
+  chunk-metric-table-max-size: ${CHUNK_METRIC_TABLE_MAX_SIZE:800}
+  retrieval-policy-top-k: ${RETRIEVAL_POLICY_TOP_K:4}
+  retrieval-policy-keyword-weight: ${RETRIEVAL_POLICY_KEYWORD_WEIGHT:0.3}
+  retrieval-policy-vector-weight: ${RETRIEVAL_POLICY_VECTOR_WEIGHT:0.7}
+  retrieval-metric-top-k: ${RETRIEVAL_METRIC_TOP_K:5}
+  retrieval-metric-keyword-weight: ${RETRIEVAL_METRIC_KEYWORD_WEIGHT:0.4}
+  retrieval-metric-vector-weight: ${RETRIEVAL_METRIC_VECTOR_WEIGHT:0.6}
+  chat-policy-temperature: ${CHAT_POLICY_TEMPERATURE:0.25}
+  chat-policy-max-tokens: ${CHAT_POLICY_MAX_TOKENS:650}
+  chat-policy-top-p: ${CHAT_POLICY_TOP_P:0.85}
+  chat-policy-presence-penalty: ${CHAT_POLICY_PRESENCE_PENALTY:0.1}
+  chat-policy-stop-sequences: ${CHAT_POLICY_STOP_SEQUENCES:}
+  chat-metric-temperature: ${CHAT_METRIC_TEMPERATURE:0.05}
+  chat-metric-max-tokens: ${CHAT_METRIC_MAX_TOKENS:420}
+  chat-metric-top-p: ${CHAT_METRIC_TOP_P:0.7}
+  chat-metric-presence-penalty: ${CHAT_METRIC_PRESENCE_PENALTY:0.0}
+  chat-metric-stop-sequences: ${CHAT_METRIC_STOP_SEQUENCES:}

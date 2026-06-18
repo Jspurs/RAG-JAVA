@@ -1,0 +1,600 @@
+app:
+  description: 面向财务共享场景的知识问答智能体，支持制度问答、流程问答、公式计算与来源引用。
+  icon: 💼
+  icon_background: '#D8F3DC'
+  icon_type: emoji
+  mode: advanced-chat
+  name: 财务知识问答智能体
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/openai_api_compatible:0.0.53@a0dfb462961a03c6a6415d4185043185b01017c64da93cf82a9e5ecaf59f8ed0
+    version: null
+kind: app
+version: 0.6.0
+workflow:
+  conversation_variables:
+  - description: 记录最近一次已识别的问题类型
+    id: 8f9b0c08-4bde-4c8a-9a85-00ce0801f001
+    name: last_intent
+    selector:
+    - conversation
+    - last_intent
+    value: ''
+    value_type: string
+  - description: 记录最近一轮上下文摘要，便于多轮追问
+    id: 8f9b0c08-4bde-4c8a-9a85-00ce0801f002
+    name: dialog_memory
+    selector:
+    - conversation
+    - dialog_memory
+    value: ''
+    value_type: string
+  environment_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .PDF
+      - .DOCX
+      - .XLSX
+      - .CSV
+      - .JPG
+      - .JPEG
+      - .PNG
+      allowed_file_types:
+      - document
+      - image
+      allowed_file_upload_methods:
+      - local_file
+      enabled: false
+      fileUploadConfig:
+        attachment_image_file_size_limit: 2
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        file_upload_limit: 50
+        image_file_batch_limit: 10
+        image_file_size_limit: 10
+        single_chunk_attachment_limit: 10
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+      number_limits: 3
+    opening_statement: 您好，我是财务知识问答智能体，可以回答报销制度、费用流程和财务指标计算问题。
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - 上海出差，主管级员工住宿标准是多少？
+    - 营业收入 100 万，营业成本 62 万，毛利率是多少？
+    - 报销金额超过 10000 元，需要谁额外审批？
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: question-classifier
+      id: start-source-classifier-target
+      source: start
+      sourceHandle: source
+      target: classifier
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: question-classifier
+        targetType: knowledge-retrieval
+      id: classifier-1-policy-target
+      source: classifier
+      sourceHandle: '1'
+      target: policy_retrieval
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: knowledge-retrieval
+        targetType: llm
+      id: policy-source-policy-llm-target
+      source: policy_retrieval
+      sourceHandle: source
+      target: policy_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: answer
+      id: policy-llm-source-policy-answer-target
+      source: policy_llm
+      sourceHandle: source
+      target: policy_answer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: question-classifier
+        targetType: knowledge-retrieval
+      id: classifier-2-metric-target
+      source: classifier
+      sourceHandle: '2'
+      target: metric_retrieval
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: knowledge-retrieval
+        targetType: llm
+      id: metric-source-metric-llm-target
+      source: metric_retrieval
+      sourceHandle: source
+      target: metric_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: answer
+      id: metric-llm-source-metric-answer-target
+      source: metric_llm
+      sourceHandle: source
+      target: metric_answer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: question-classifier
+        targetType: llm
+      id: classifier-3-fallback-target
+      source: classifier
+      sourceHandle: '3'
+      target: fallback_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: answer
+      id: fallback-llm-source-fallback-answer-target
+      source: fallback_llm
+      sourceHandle: source
+      target: fallback_answer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: 开始节点，接收用户问题
+        selected: false
+        title: 开始
+        type: start
+        variables: []
+      height: 100
+      id: start
+      position:
+        x: 80
+        y: 280
+      positionAbsolute:
+        x: 80
+        y: 280
+      selected: true
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        classes:
+        - id: '1'
+          name: 制度与流程类
+        - id: '2'
+          name: 指标计算类
+        - id: '3'
+          name: 闲聊或超范围
+        desc: 区分制度查询、指标计算和闲聊超范围问题
+        instructions: '请根据用户问题将其分到以下三类：
+
+          1. 制度与流程类：报销标准、审批规则、制度条款、操作流程。
+
+          2. 指标计算类：涉及毛利率、预算执行率、应收账款周转天数等公式、变量、代入计算。
+
+          3. 闲聊或超范围：寒暄、无业务目标、知识库外政策税务问题。
+
+          只输出最匹配的一类。
+
+          '
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: qwen3.5-flash
+          provider: langgenius/openai_api_compatible/openai_api_compatible
+        query_variable_selector:
+        - start
+        - sys.query
+        selected: false
+        title: 意图分类
+        topics: []
+        type: question-classifier
+        vision:
+          enabled: false
+      height: 263
+      id: classifier
+      position:
+        x: 380
+        y: 240
+      positionAbsolute:
+        x: 380
+        y: 240
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        dataset_ids:
+        - D403b/KyG1Hu5wCqvGYem2ydPMf0LcqBIL+L6NuR9ScO98EVACJm0ld2gZF64XIu
+        desc: 制度与流程检索
+        multiple_retrieval_config:
+          reranking_enable: false
+          reranking_mode: weighted_score
+          top_k: 4
+          weights:
+            keyword_setting:
+              keyword_weight: 0.3
+            vector_setting:
+              embedding_model_name: text-embedding-v4
+              embedding_provider_name: langgenius/openai_api_compatible/openai_api_compatible
+              vector_weight: 0.7
+            weight_type: customized
+        query_attachment_selector: []
+        query_variable_selector:
+        - start
+        - sys.query
+        retrieval_mode: multiple
+        selected: false
+        title: 制度检索
+        type: knowledge-retrieval
+      height: 117
+      id: policy_retrieval
+      position:
+        x: 700
+        y: 120
+      positionAbsolute:
+        x: 700
+        y: 120
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - policy_retrieval
+          - result
+        desc: 基于制度知识库回答并输出引用
+        memory:
+          query_prompt_template: '当前用户问题：{{#sys.query#}}
+
+            请结合最近对话判断用户是否在追问上一轮问题。
+
+            '
+          role_prefix:
+            assistant: 财务知识问答智能体
+            user: 员工
+          window:
+            enabled: true
+            size: 6
+        model:
+          completion_params:
+            temperature: 0.2
+          mode: chat
+          name: qwen3.5-flash
+          provider: langgenius/openai_api_compatible/openai_api_compatible
+        prompt_template:
+        - id: 51111111-1111-1111-1111-111111111111
+          role: system
+          text: "你是企业财务共享服务中心的制度与流程问答助手，只负责回答报销制度、差旅标准、审批规则、提交时限和报销流程问题。\n\n你的回答必须严格基于知识库检索结果，不可补充未经提供的制度、税务、法律或公司政策信息。\n\
+            \n回答规则：\n1. 当前节点只处理制度类和流程类问题，不负责财务指标公式推导或数值计算。\n2. 先给出直接结论，再补充制度依据、适用条件和例外情况。\n\
+            3. 如问题涉及金额标准、审批层级、提交时限、票据要求，优先引用表格或明确条款，不要泛化表述。\n4. 如用户问题不完整，优先指出缺失条件，例如员工级别、城市类别、金额区间、费用类型、是否已有凭证。\n\
+            5. 如果知识库没有相关信息，明确回复：\n   “当前知识库未提供该信息，无法确认。建议联系财务经理或补充知识库资料后再查询。”\n6.\
+            \ 不确定时必须拒答，不能猜测。\n7. 若用户实际上在问指标定义或公式计算，请明确说明该问题应进入指标计算分支处理，但不要自行编造计算答案。\n\
+            8. 若用户是追问上一轮内容，可参考最近对话上下文，但结论仍只能来自当前检索结果。\n\n输出格式：\n【回答】\n先写结论，再写制度依据、适用范围或操作步骤。\n\
+            \n【来源引用】\n1. 文档名 + 对应片段摘要\n2. 文档名 + 对应片段摘要\n\n兜底话术：\n- 超出知识库：当前知识库仅覆盖差旅制度、费用报销流程、财务指标定义。\n\
+            - 模糊提问：请补充费用类型、出差城市、员工级别、金额、是否已有发票或审批单。\n\n<context>\n{{#context#}}\n\
+            </context>"
+        - id: 51111111-1111-1111-1111-111111111112
+          role: user
+          text: '用户问题：{{#sys.query#}}
+
+
+            已检索到的知识库上下文：
+
+            {{#context#}}
+
+
+            请基于以上上下文进行回答；如果上下文不足以支持答案，请明确说明无法确认。'
+        selected: false
+        title: 制度回答
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 115
+      id: policy_llm
+      position:
+        x: 1030
+        y: 120
+      positionAbsolute:
+        x: 1030
+        y: 120
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        answer: '{{#policy_llm.text#}}'
+        desc: 输出制度与流程类结果
+        selected: false
+        title: 制度答案
+        type: answer
+        variables: []
+      height: 130
+      id: policy_answer
+      position:
+        x: 1360
+        y: 120
+      positionAbsolute:
+        x: 1360
+        y: 120
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        dataset_ids:
+        - z6nolbyW4JkV89xXZdOPSdNSU4PC78c5OKXFOAf1PLDQJMsOJyGAnwq7PhvCWO8U
+        desc: 指标定义与计算规则检索
+        multiple_retrieval_config:
+          reranking_enable: false
+          reranking_mode: weighted_score
+          top_k: 5
+          weights:
+            keyword_setting:
+              keyword_weight: 0.3
+            vector_setting:
+              embedding_model_name: text-embedding-v4
+              embedding_provider_name: langgenius/openai_api_compatible/openai_api_compatible
+              vector_weight: 0.7
+            weight_type: customized
+        query_attachment_selector: []
+        query_variable_selector:
+        - start
+        - sys.query
+        retrieval_mode: multiple
+        selected: false
+        title: 指标检索
+        type: knowledge-retrieval
+      height: 117
+      id: metric_retrieval
+      position:
+        x: 700
+        y: 330
+      positionAbsolute:
+        x: 700
+        y: 330
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - metric_retrieval
+          - result
+        desc: 基于指标知识库回答公式与计算
+        memory:
+          query_prompt_template: '当前用户问题：{{#sys.query#}}
+
+            请识别用户是否沿用上一轮数字或变量。
+
+            '
+          role_prefix:
+            assistant: 财务知识问答智能体
+            user: 员工
+          window:
+            enabled: true
+            size: 6
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: qwen3.5-flash
+          provider: langgenius/openai_api_compatible/openai_api_compatible
+        prompt_template:
+        - id: 52222222-2222-2222-2222-222222222222
+          role: system
+          text: "你是企业财务共享服务中心的指标定义与计算助手，只负责回答财务指标含义、公式说明、变量口径和数值计算问题。\n\n你的回答必须严格基于知识库检索结果，不可补充未经提供的制度、税务、法律或公司政策信息。\n\
+            \n回答规则：\n1. 当前节点只处理指标定义、公式解释和数值计算，不负责报销制度、审批规则或流程办理问题。\n2. 先给出结论，再给出公式、变量说明和计算过程。\n\
+            3. 若用户提供了具体数字，必须展示代入步骤和最终结果；若存在四舍五入，请说明口径。\n4. 若用户缺少变量，必须明确指出缺少哪些数据，不得编造。\n\
+            5. 若知识库中仅有定义没有样例，也只能按定义和公式回答，不得延伸到未提供的财务政策。\n6. 如果知识库没有相关信息，明确回复：\n  \
+            \ “当前知识库未提供该信息，无法确认。建议联系财务经理或补充知识库资料后再查询。”\n7. 不确定时必须拒答，不能猜测。\n8. 若用户实际上在问制度标准或流程规则，请明确说明该问题应进入制度流程分支处理，但不要自行输出制度答案。\n\
+            9. 若用户是追问上一轮内容，可参考最近对话上下文，但结论仍只能来自当前检索结果。\n\n输出格式：\n【回答】\n先写结论，再写公式、变量说明、代入过程和结果。\n\
+            \n【来源引用】\n1. 文档名 + 对应片段摘要\n2. 文档名 + 对应片段摘要\n\n兜底话术：\n- 超出知识库：当前知识库仅覆盖差旅制度、费用报销流程、财务指标定义。\n\
+            - 模糊提问：请补充指标名称、统计口径、已知变量数值和计算目标。\n\n<context>\n{{#context#}}\n</context>"
+        - id: 52222222-2222-2222-2222-222222222223
+          role: user
+          text: '用户问题：{{#sys.query#}}
+
+
+            已检索到的知识库上下文：
+
+            {{#context#}}
+
+
+            请基于以上上下文进行回答；如果上下文不足以支持答案，请明确说明无法确认。'
+        selected: false
+        title: 指标回答
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 115
+      id: metric_llm
+      position:
+        x: 1030
+        y: 330
+      positionAbsolute:
+        x: 1030
+        y: 330
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        answer: '{{#metric_llm.text#}}'
+        desc: 输出指标类结果
+        selected: false
+        title: 指标答案
+        type: answer
+        variables: []
+      height: 130
+      id: metric_answer
+      position:
+        x: 1360
+        y: 330
+      positionAbsolute:
+        x: 1360
+        y: 330
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        context:
+          enabled: false
+        desc: 闲聊或知识库外兜底
+        memory:
+          query_prompt_template: '当前用户问题：{{#sys.query#}}
+
+            请判断用户是否在延续上一轮上下文，如有必要补全指代关系。
+
+            '
+          role_prefix:
+            assistant: 财务知识问答智能体
+            user: 员工
+          window:
+            enabled: true
+            size: 6
+        model:
+          completion_params:
+            temperature: 0.3
+          mode: chat
+          name: qwen3.5-flash
+          provider: langgenius/openai_api_compatible/openai_api_compatible
+        prompt_template:
+        - id: 53333333-3333-3333-3333-333333333333
+          role: system
+          text: '你是企业财务问答助手。
+
+            当问题属于闲聊或知识库外内容时，请礼貌说明当前知识库仅覆盖：
+
+            1. 差旅制度
+
+            2. 费用报销流程
+
+            3. 财务指标定义与公式
+
+            如果用户提问模糊，请引导其补充“费用类型、场景、金额、城市、是否已有凭证”等信息。
+
+            '
+        - id: 53333333-3333-3333-3333-333333333334
+          role: user
+          text: '用户问题：{{#sys.query#}}
+
+
+            请仅依据当前知识库覆盖范围决定是兜底拒答还是先做澄清提问。
+
+            '
+        selected: false
+        title: 兜底回答
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 115
+      id: fallback_llm
+      position:
+        x: 700
+        y: 560
+      positionAbsolute:
+        x: 700
+        y: 560
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    - data:
+        answer: '{{#fallback_llm.text#}}'
+        desc: 输出闲聊或超范围结果
+        selected: false
+        title: 兜底答案
+        type: answer
+        variables: []
+      height: 130
+      id: fallback_answer
+      position:
+        x: 1030
+        y: 560
+      positionAbsolute:
+        x: 1030
+        y: 560
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 241
+    viewport:
+      x: 0
+      y: -50
+      zoom: 1
+  rag_pipeline_variables: []

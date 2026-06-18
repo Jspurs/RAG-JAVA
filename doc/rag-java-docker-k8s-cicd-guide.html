@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG-Java Docker + K8s CI/CD 实操指南</title>
+    <style>
+        :root {
+            --bg: #f4f1ea;
+            --paper: #fffdf8;
+            --ink: #1f2937;
+            --muted: #5f6b7a;
+            --accent: #0f766e;
+            --accent-soft: #d7f3ee;
+            --line: #ded7ca;
+            --code: #17212b;
+            --code-bg: #f0eee8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background:
+                radial-gradient(circle at top right, rgba(15, 118, 110, 0.08), transparent 28%),
+                linear-gradient(180deg, #f7f3eb 0%, #efe7d7 100%);
+            color: var(--ink);
+            line-height: 1.65;
+        }
+
+        .page {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 32px 20px 72px;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, rgba(15, 118, 110, 0.95), rgba(19, 78, 74, 0.92));
+            color: #f8fffd;
+            border-radius: 24px;
+            padding: 28px 28px 24px;
+            box-shadow: 0 20px 60px rgba(20, 39, 35, 0.18);
+        }
+
+        .hero h1 {
+            margin: 0 0 10px;
+            font-size: 32px;
+            line-height: 1.2;
+        }
+
+        .hero p {
+            margin: 8px 0;
+            font-size: 16px;
+            max-width: 880px;
+        }
+
+        .hero .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .pill {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 999px;
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 22px;
+            margin-top: 24px;
+        }
+
+        .side,
+        .content section {
+            background: var(--paper);
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(43, 37, 26, 0.06);
+        }
+
+        .side {
+            align-self: start;
+            position: sticky;
+            top: 20px;
+            padding: 18px;
+        }
+
+        .side h2 {
+            margin: 0 0 12px;
+            font-size: 18px;
+        }
+
+        .side ol {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .side li {
+            margin: 8px 0;
+            color: var(--muted);
+        }
+
+        .content {
+            display: grid;
+            gap: 22px;
+        }
+
+        .content section {
+            padding: 24px;
+        }
+
+        h2 {
+            margin: 0 0 14px;
+            font-size: 24px;
+        }
+
+        h3 {
+            margin: 22px 0 10px;
+            font-size: 18px;
+        }
+
+        p,
+        li {
+            font-size: 15px;
+        }
+
+        ul,
+        ol {
+            margin: 10px 0 0;
+            padding-left: 22px;
+        }
+
+        code {
+            font-family: Consolas, "Courier New", monospace;
+            background: rgba(23, 33, 43, 0.06);
+            padding: 2px 6px;
+            border-radius: 6px;
+            color: var(--code);
+        }
+
+        pre {
+            margin: 12px 0 18px;
+            background: var(--code);
+            color: #eff6ff;
+            padding: 16px 18px;
+            border-radius: 16px;
+            overflow-x: auto;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        pre code {
+            background: transparent;
+            color: inherit;
+            padding: 0;
+        }
+
+        .note,
+        .warn,
+        .success {
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-top: 12px;
+        }
+
+        .note {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+        }
+
+        .warn {
+            background: #fff4e5;
+            border: 1px solid #f2c98c;
+        }
+
+        .success {
+            background: var(--accent-soft);
+            border: 1px solid #93d5c7;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            font-size: 14px;
+        }
+
+        th,
+        td {
+            text-align: left;
+            border-bottom: 1px solid var(--line);
+            padding: 10px 8px;
+            vertical-align: top;
+        }
+
+        th {
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .side {
+                position: static;
+            }
+
+            .hero h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <header class="hero">
+        <h1>RAG-Java Docker + K8s CI/CD 实操指南</h1>
+        <p>这份文档按你当前仓库和本地真实环境来写，不是模拟流程。命令默认面向 Windows PowerShell，本地 Maven 入口使用 <code>mvnw.cmd</code>，Kubernetes 当前上下文是 <code>kind-rag-java</code>。</p>
+        <p>写法目标是让你从“先停掉已有环境”开始，完整走到“重新编译、镜像构建、容器运行、K8s 重建、GitHub Actions 发布”。</p>
+        <div class="meta">
+            <span class="pill">仓库: RAG-Java</span>
+            <span class="pill">当前 K8s context: kind-rag-java</span>
+            <span class="pill">当前 compose 服务: qdrant / finance-agent-service</span>
+            <span class="pill">当前本地镜像: finance-agent-service:local / qdrant-local:kind</span>
+        </div>
+    </header>
+
+    <div class="grid">
+        <aside class="side">
+            <h2>操作顺序</h2>
+            <ol>
+                <li>确认当前本地运行状态</li>
+                <li>停掉旧的 Docker Compose 与 K8s 资源</li>
+                <li>重新编译、测试、打包</li>
+                <li>重新构建 Docker 镜像</li>
+                <li>本地 Docker 联调验证</li>
+                <li>本地 kind + K8s 重建验证</li>
+                <li>推代码后由 GitHub Actions 自动发布</li>
+            </ol>
+        </aside>
+
+        <main class="content">
+            <section>
+                <h2>1. 当前真实环境</h2>
+                <p>你本地现在已经有两套运行面：</p>
+                <ul>
+                    <li>Docker Compose: <code>rag-java-finance-agent</code>、<code>rag-java-qdrant</code></li>
+                    <li>kind 集群: <code>rag-java-control-plane</code>，命名空间 <code>finance-agent</code> 下有业务 Pod 和 Qdrant Pod</li>
+                </ul>
+
+                <h3>查看 Docker 容器</h3>
+                <pre><code>docker ps --format "table {{.Names}}\t{{.Image}}\t{{.Ports}}\t{{.Status}}"</code></pre>
+                <p>作用：确认本机当前哪些容器已经在运行，避免你后面调试时误连旧环境。</p>
+
+                <h3>查看 K8s 资源</h3>
+                <pre><code>kubectl config current-context
+kubectl get ns
+kubectl get pods -A</code></pre>
+                <p>作用：确认你现在连接的是哪个集群，并检查业务 Pod 是否已经存在。</p>
+            </section>
+
+            <section>
+                <h2>2. 先停掉旧环境</h2>
+                <p>你前面明确说“可以先关掉并剔除相关内容”，所以这里先给出清理顺序。这样后面每一步都是干净重建，不会混进老容器、老 Pod、老索引。</p>
+
+                <h3>停掉 Docker Compose</h3>
+                <pre><code>docker compose down</code></pre>
+                <p>作用：关闭 [compose.yaml] 里定义的 <code>finance-agent-service</code> 和 <code>qdrant</code> 容器。</p>
+
+                <div class="warn">
+                    <strong>注意</strong>：这个命令不会删除命名卷 <code>qdrant_data</code>。如果你想连本地 Qdrant 数据一起清空，再执行下面这条。
+                </div>
+
+                <pre><code>docker compose down -v</code></pre>
+                <p>作用：额外删除 compose 的数据卷，等价于重置本地 compose 版 Qdrant 存储。</p>
+
+                <h3>删除 K8s 业务资源</h3>
+                <pre><code>kubectl delete -f k8s/finance-agent.yaml --ignore-not-found
+kubectl delete -f k8s/qdrant.yaml --ignore-not-found
+kubectl delete -f k8s/finance-agent-configmap.yaml --ignore-not-found
+kubectl delete secret finance-agent-secrets -n finance-agent --ignore-not-found</code></pre>
+                <p>作用：先删 Deployment / Service / ConfigMap / Secret，让你后面可以完整重建。</p>
+
+                <h3>如果你连 K8s 的 Qdrant 数据也要重置</h3>
+                <pre><code>kubectl delete -f k8s/qdrant-pvc.yaml --ignore-not-found</code></pre>
+                <p>作用：删除 PVC。重新创建后，Qdrant 会从空存储重新开始。</p>
+
+                <div class="warn">
+                    <strong>注意</strong>：删 PVC 会丢掉 K8s 里已经入库的向量数据。只在你明确要做全量重建时执行。
+                </div>
+            </section>
+
+            <section>
+                <h2>3. 重新编译、测试、打包</h2>
+                <p>你本地是 Windows，项目已经配好了 wrapper，所以统一用 <code>mvnw.cmd</code>。</p>
+
+                <h3>先准备你的私有 LLM 环境变量</h3>
+                <pre><code>Copy-Item scripts\local-env.example.ps1 scripts\local-env.ps1
+notepad .\scripts\local-env.ps1
+. .\scripts\local-env.ps1</code></pre>
+                <p>作用：把真实 <code>LLM_API_KEY</code> 留在你本机，不写回仓库。项目源码里的默认真实 key 已经移除了，所以本地直接跑真实链路前先加载这份私有脚本。</p>
+
+                <h3>清理旧构建产物</h3>
+                <pre><code>./mvnw.cmd clean</code></pre>
+                <p>作用：删除 <code>target/</code>，避免旧 jar 干扰当前构建。</p>
+
+                <h3>执行测试</h3>
+                <pre><code>./mvnw.cmd test</code></pre>
+                <p>作用：跑当前默认测试集。现在你的真实 LLM / Qdrant 集成测试是保留在默认测试里的，所以这一步会直接验证真实链路。</p>
+
+                <h3>打包业务 jar</h3>
+                <pre><code>./mvnw.cmd package</code></pre>
+                <p>作用：生成 <code>target/finance-agent-service-0.0.1-SNAPSHOT.jar</code>。</p>
+
+                <h3>最常用的一条命令</h3>
+                <pre><code>./mvnw.cmd clean package</code></pre>
+                <p>作用：一步完成清理、测试、打包。你后面本地发版前通常用这条。</p>
+
+                <div class="note">
+                    当前 <code>Dockerfile</code> 直接从 <code>target/</code> 复制 jar，所以不先执行 <code>package</code>，后面的 <code>docker build</code> 会失败。
+                </div>
+            </section>
+
+            <section>
+                <h2>4. 重新构建 Docker 镜像</h2>
+                <h3>业务镜像</h3>
+                <pre><code>docker build -t finance-agent-service:local .</code></pre>
+                <p>作用：构建本地业务镜像，供 Docker Compose 和 kind/K8s 复用。</p>
+
+                <h3>查看镜像</h3>
+                <pre><code>docker images --format "table {{.Repository}}\t{{.Tag}}\t{{.ID}}"</code></pre>
+                <p>作用：确认 <code>finance-agent-service:local</code> 是否构建成功。</p>
+
+                <h3>准备 K8s 使用的 Qdrant 标签</h3>
+                <pre><code>docker pull qdrant/qdrant:latest
+docker tag qdrant/qdrant:latest qdrant-local:kind</code></pre>
+                <p>作用：你当前的 [k8s/qdrant.yaml] 使用的是 <code>qdrant-local:kind</code>，所以本机必须先有这个标签。</p>
+            </section>
+
+            <section>
+                <h2>5. 本地 Docker Compose 联调</h2>
+                <p>这一步是最轻量的本地容器验证，不依赖 Kubernetes。</p>
+
+                <h3>先准备 Compose 私有环境文件</h3>
+                <pre><code>Copy-Item .env.example .env
+notepad .\.env</code></pre>
+                <p>作用：把真实 <code>LLM_API_KEY</code> 写进你本地的 <code>.env</code>，Compose 会把它注入容器。这个文件已经被 Git 忽略，不会上传到 GitHub。</p>
+
+                <h3>启动</h3>
+                <pre><code>docker compose up -d</code></pre>
+                <p>作用：启动 <code>qdrant</code> 和 <code>finance-agent-service</code> 两个服务。</p>
+
+                <h3>查看状态</h3>
+                <pre><code>docker compose ps</code></pre>
+                <p>作用：确认服务状态是否为 <code>running</code>。</p>
+
+                <h3>看业务日志</h3>
+                <pre><code>docker logs -f rag-java-finance-agent</code></pre>
+                <p>作用：看启动日志、入库日志、聊天链路日志。</p>
+
+                <h3>健康检查</h3>
+                <pre><code>curl http://127.0.0.1:18000/healthz</code></pre>
+                <p>作用：验证容器内应用已经正常对外提供 HTTP 服务。</p>
+
+                <h3>停止</h3>
+                <pre><code>docker compose down</code></pre>
+                <p>作用：结束 compose 联调，准备切回 K8s 验证。</p>
+            </section>
+
+            <section>
+                <h2>6. 本地 kind + K8s 重建</h2>
+                <p>你当前已有 kind 集群，context 是 <code>kind-rag-java</code>。这一段默认在现有 kind 集群上做重建，不额外创建新集群。</p>
+
+                <h3>把镜像加载进 kind</h3>
+                <pre><code>docker exec rag-java-control-plane crictl images
+docker save finance-agent-service:local -o finance-agent-service-local.tar
+docker save qdrant-local:kind -o qdrant-local-kind.tar</code></pre>
+                <p>作用：先确认 kind 节点里的运行时镜像，再把本地镜像导出成 tar。</p>
+
+                <div class="note">
+                    你当前机器里没有直接可用的 <code>kind</code> 命令，但 kind 集群容器已经在跑。所以这里采用导出镜像 + 导入节点容器的方式。
+                </div>
+
+                <pre><code>docker cp finance-agent-service-local.tar rag-java-control-plane:/finance-agent-service-local.tar
+docker cp qdrant-local-kind.tar rag-java-control-plane:/qdrant-local-kind.tar
+docker exec rag-java-control-plane ctr -n k8s.io images import /finance-agent-service-local.tar
+docker exec rag-java-control-plane ctr -n k8s.io images import /qdrant-local-kind.tar</code></pre>
+                <p>作用：把本机镜像导入到 kind 节点容器的 containerd。</p>
+
+                <h3>创建命名空间和 PVC</h3>
+                <pre><code>kubectl apply -f k8s/namespace.yaml
+kubectl apply -f k8s/qdrant-pvc.yaml</code></pre>
+                <p>作用：准备命名空间和 Qdrant 持久化卷。</p>
+
+                <h3>创建配置</h3>
+                <pre><code>kubectl apply -f k8s/finance-agent-configmap.yaml
+kubectl create secret generic finance-agent-secrets `
+  -n finance-agent `
+  --from-literal=LLM_API_KEY='你的真实 Key' `
+  --dry-run=client -o yaml | kubectl apply -f -</code></pre>
+                <p>作用：把端口、Qdrant 地址和 LLM Key 注入集群。</p>
+
+                <h3>部署 Qdrant 和业务服务</h3>
+                <pre><code>kubectl apply -f k8s/qdrant.yaml
+kubectl apply -f k8s/finance-agent.yaml</code></pre>
+                <p>作用：在 <code>finance-agent</code> 命名空间里启动向量库和 Java 服务。</p>
+
+                <h3>等待发布完成</h3>
+                <pre><code>kubectl rollout status deployment/qdrant -n finance-agent --timeout=180s
+kubectl rollout status deployment/finance-agent-service -n finance-agent --timeout=180s</code></pre>
+                <p>作用：阻塞等待，直到 Deployment 真正可用。</p>
+
+                <h3>查看 Pod</h3>
+                <pre><code>kubectl get pods -n finance-agent -o wide</code></pre>
+                <p>作用：确认 Pod 状态、节点归属和 IP。</p>
+
+                <h3>看业务日志</h3>
+                <pre><code>kubectl logs -n finance-agent deployment/finance-agent-service -f</code></pre>
+                <p>作用：排查启动、探针、Qdrant 连接、LLM 请求等问题。</p>
+
+                <h3>端口转发验证</h3>
+                <pre><code>kubectl port-forward -n finance-agent svc/finance-agent-service 18000:8000</code></pre>
+                <p>作用：把 K8s Service 的 8000 暴露到本机 18000，方便用浏览器或 curl 访问。</p>
+
+                <pre><code>curl http://127.0.0.1:18000/healthz</code></pre>
+                <p>作用：验证 K8s 中的服务已经正常运行。</p>
+            </section>
+
+            <section>
+                <h2>7. GitHub Actions 真正怎么接</h2>
+                <p>你仓库已经有现成的工作流文件 [.github/workflows/ci-cd.yml]。</p>
+
+                <table>
+                    <thead>
+                    <tr>
+                        <th>阶段</th>
+                        <th>实际动作</th>
+                        <th>作用</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td>build-test-package</td>
+                        <td><code>./mvnw -B test</code> + <code>docker build</code></td>
+                        <td>在 GitHub Runner 上编译、测试、构建镜像</td>
+                    </tr>
+                    <tr>
+                        <td>push image</td>
+                        <td>推送到 <code>ghcr.io</code></td>
+                        <td>把构建产物发布到镜像仓库</td>
+                    </tr>
+                    <tr>
+                        <td>deploy-k8s</td>
+                        <td><code>kubectl apply</code> + <code>kubectl set image</code></td>
+                        <td>更新 K8s 集群中的实际运行版本</td>
+                    </tr>
+                    </tbody>
+                </table>
+
+                <h3>你需要配置的 GitHub Secrets</h3>
+                <pre><code>KUBE_CONFIG
+LLM_API_KEY</code></pre>
+                <p>作用：</p>
+                <ul>
+                    <li><code>KUBE_CONFIG</code>：让 GitHub Runner 能连接你的 K8s 集群</li>
+                    <li><code>LLM_API_KEY</code>：部署时自动写入集群 Secret</li>
+                </ul>
+
+                <h3>触发方式</h3>
+                <pre><code>git add .
+git commit -m "update deployment"
+git push origin main</code></pre>
+                <p>作用：推到 <code>main</code> 后自动触发 CI/CD。</p>
+
+                <div class="success">
+                    当前仓库里的 <code>k8s/qdrant.yaml</code> 已经切到 <code>qdrant/qdrant:latest</code>，这比 <code>qdrant-local:kind</code> 更适合真实远程集群和 GitHub Actions 部署。
+                </div>
+            </section>
+
+            <section>
+                <h2>8. 最常用的命令清单</h2>
+                <pre><code># 本地编译测试打包
+./mvnw.cmd clean package
+
+# 本地 Docker 镜像
+docker build -t finance-agent-service:local .
+
+# 本地 Compose 启动
+docker compose up -d
+
+# 停掉 Compose
+docker compose down
+
+# 查看 K8s 业务 Pod
+kubectl get pods -n finance-agent
+
+# 查看业务日志
+kubectl logs -n finance-agent deployment/finance-agent-service -f
+
+# 端口转发
+kubectl port-forward -n finance-agent svc/finance-agent-service 18000:8000
+
+# 健康检查
+curl http://127.0.0.1:18000/healthz</code></pre>
+
+                <div class="success">
+                    如果你现在就要重新实操，推荐顺序是：<strong>compose down → 删除 K8s Deployment/Service → ./mvnw.cmd clean package → docker build → 重新 apply K8s → rollout status → port-forward 验证</strong>。
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

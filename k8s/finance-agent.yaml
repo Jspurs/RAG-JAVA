@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: finance-agent-service
+  namespace: finance-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: finance-agent-service
+  template:
+    metadata:
+      labels:
+        app: finance-agent-service
+    spec:
+      initContainers:
+        - name: wait-for-qdrant
+          image: finance-agent-service:local
+          imagePullPolicy: IfNotPresent
+          command:
+            - bash
+            - -lc
+            - until echo > /dev/tcp/qdrant.finance-agent.svc.cluster.local/6334; do echo waiting for qdrant grpc; sleep 2; done
+      containers:
+        - name: finance-agent-service
+          image: finance-agent-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+              name: http
+          envFrom:
+            - configMapRef:
+                name: finance-agent-config
+            - secretRef:
+                name: finance-agent-secrets
+                optional: true
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: finance-agent-service
+  namespace: finance-agent
+spec:
+  selector:
+    app: finance-agent-service
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000

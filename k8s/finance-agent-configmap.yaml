@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: finance-agent-config
+  namespace: finance-agent
+data:
+  SERVER_PORT: "8000"
+  QDRANT_URL: "http://qdrant.finance-agent.svc.cluster.local:6333"
+  QDRANT_GRPC_PORT: "6334"
+
