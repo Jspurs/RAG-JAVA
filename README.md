@@ -80,6 +80,19 @@ docker logs -f rag-java-finance-agent
 
 ## Local Kubernetes
 
+Create your private secret file first:
+
+```powershell
+notepad .\k8s\finance-agent-secret.yaml
+```
+
+Update:
+
+```yaml
+stringData:
+  LLM_API_KEY: "your-real-key"
+```
+
 Apply manifests:
 
 ```powershell
@@ -87,10 +100,7 @@ kubectl apply -f k8s/namespace.yaml
 kubectl apply -f k8s/qdrant-pvc.yaml
 kubectl apply -f k8s/qdrant.yaml
 kubectl apply -f k8s/finance-agent-configmap.yaml
-kubectl create secret generic finance-agent-secrets `
-  -n finance-agent `
-  --from-literal=LLM_API_KEY='your-real-key' `
-  --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f k8s/finance-agent-secret.yaml
 kubectl apply -f k8s/finance-agent.yaml
 ```
 

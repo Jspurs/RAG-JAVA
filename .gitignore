@@ -37,3 +37,4 @@ build/
 !.env.example
 *.log
 scripts/local-env.ps1
+k8s/finance-agent-secret.yaml
