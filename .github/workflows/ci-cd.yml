@@ -22,6 +22,8 @@ jobs:
           java-version: "17"
           cache: maven
       - name: Build package
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
         run: ./mvnw -B clean package
       - name: Build image
         run: docker build -t $IMAGE_NAME:${{ github.sha }} .
@@ -67,6 +69,7 @@ jobs:
           kubectl apply -f k8s/finance-agent-configmap.yaml
           kubectl apply -f k8s/finance-agent.yaml
           kubectl set image deployment/finance-agent-service \
+            wait-for-qdrant=$IMAGE_NAME:${{ github.sha }} \
             finance-agent-service=$IMAGE_NAME:${{ github.sha }} \
             -n finance-agent
           kubectl rollout status deployment/qdrant -n finance-agent --timeout=180s

@@ -9,6 +9,8 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import java.io.IOException;
 import java.net.URI;
@@ -48,6 +50,12 @@ class McpStreamableHttpIntegrationTest {
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
+
+    @DynamicPropertySource
+    static void configureExternalDependencies(DynamicPropertyRegistry registry) {
+        QdrantPortForwardSupport.ensureStarted();
+        QdrantPortForwardSupport.register(registry);
+    }
 
     @BeforeAll
     void assertExternalDependenciesConfigured() {
